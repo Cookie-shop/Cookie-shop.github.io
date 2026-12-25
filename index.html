@@ -554,6 +554,33 @@ document.addEventListener("wishchange",()=>{chips();if(S.c==="saved")redo()});ch
 document.querySelectorAll(".rw").forEach(h=>{let i=0;h.setAttribute("aria-label",h.textContent);
 const walk=n=>[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(s=>{if(!s)return;if(/^\s+$/.test(s))return f.append(" ");const w=document.createElement("span"),x=document.createElement("i");w.className="w";x.textContent=s;x.style.setProperty("--i",i++);w.append(x);f.append(w)});c.replaceWith(f)}else walk(c)});walk(h)});
 const tf=$("#tf");if(tf)tf.onsubmit=e=>{e.preventDefault();trackId($("#ti").value.trim(),$("#tb"))};
+
+/* Smooth mouse-wheel scrolling, matching the reference website */
+let wheelGoal=scrollY,wheelPos=scrollY,wheelFrame=0,wheelPrev=0;
+const wheelGlide=now=>{
+  const dt=Math.min(now-wheelPrev,50);wheelPrev=now;
+  wheelPos+=(wheelGoal-wheelPos)*(1-Math.exp(-dt/110));
+  const done=Math.abs(wheelGoal-wheelPos)<.5;
+  scrollTo({top:done?wheelGoal:wheelPos,behavior:"instant"});
+  wheelFrame=done?0:requestAnimationFrame(wheelGlide);
+};
+const stopWheel=()=>{cancelAnimationFrame(wheelFrame);wheelFrame=0};
+if(!reduce&&matchMedia("(pointer:fine)").matches){
+  addEventListener("wheel",e=>{
+    if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||
+       document.body.style.overflow==="hidden"||
+       (e.target.closest&&e.target.closest(".md,.dr")))return;
+    e.preventDefault();
+    if(!wheelFrame)wheelGoal=wheelPos=scrollY;
+    const unit=e.deltaMode===1?40:e.deltaMode===2?innerHeight:1;
+    wheelGoal=Math.max(0,Math.min(document.documentElement.scrollHeight-innerHeight,wheelGoal+e.deltaY*unit));
+    if(!wheelFrame){wheelPrev=performance.now();wheelFrame=requestAnimationFrame(wheelGlide)}
+  },{passive:false});
+  addEventListener("mousedown",stopWheel);
+  addEventListener("keydown",stopWheel);
+  addEventListener("touchstart",stopWheel,{passive:true});
+}
+
 renderCart();renderTrack();rv()})();
 </script>
 </body>
